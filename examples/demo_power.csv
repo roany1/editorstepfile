@@ -1,0 +1,5 @@
+Part Number;Name;Power [W];Scenario
+CPU-X35;CPU;35;default
+FPGA-27;FPGA;12;default
+CPU-X35;CPU;48;worst
+FPGA-27;FPGA;15;worst

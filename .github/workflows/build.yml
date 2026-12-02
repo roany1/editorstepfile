@@ -1,0 +1,68 @@
+name: build-and-test
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, target: win-x64 }
+          - { os: macos-13, target: macos-intel }      # x86_64 runner
+          - { os: macos-14, target: macos-arm64 }      # Apple Silicon runner (native arm64)
+          - { os: ubuntu-24.04, target: linux-x64 }    # tests only
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Report architecture
+        run: python -c "import platform,sys; print(platform.machine(), sys.version)"
+      - name: Linux GUI test dependencies
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y xvfb libegl1 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libxcb-xinerama0 libxcb-randr0 libxcb-render-util0 libxcb-image0 libgl1-mesa-dri
+      - name: Install
+        run: |
+          python -m venv .venv
+          ${{ runner.os == 'Windows' && '.venv\Scripts\python' || './.venv/bin/python' }} -m pip install -r requirements-dev.txt
+      - name: Tests (engine + GUI smoke where a display exists)
+        run: ${{ runner.os == 'Windows' && '.venv\Scripts\python' || './.venv/bin/python' }} scripts/run_tests.py ${{ runner.os == 'Linux' && ' ' || '--quick' }}
+      - name: Build Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          choco install innosetup --no-progress -y
+          ./scripts/build_windows_x64.ps1
+        env:
+          TCAD_WIN_CERT_PFX: ${{ secrets.TCAD_WIN_CERT_PFX_PATH }}
+          TCAD_WIN_CERT_PASSWORD: ${{ secrets.TCAD_WIN_CERT_PASSWORD }}
+          TCAD_WIN_TIMESTAMP_URL: ${{ secrets.TCAD_WIN_TIMESTAMP_URL }}
+      - name: Build macOS Intel
+        if: matrix.target == 'macos-intel'
+        run: bash scripts/build_macos_intel.sh
+        env:
+          TCAD_MAC_SIGN_IDENTITY: ${{ secrets.TCAD_MAC_SIGN_IDENTITY }}
+          TCAD_NOTARY_PROFILE: ${{ secrets.TCAD_NOTARY_PROFILE }}
+      - name: Build macOS Apple Silicon
+        if: matrix.target == 'macos-arm64'
+        run: bash scripts/build_macos_arm64.sh
+        env:
+          TCAD_MAC_SIGN_IDENTITY: ${{ secrets.TCAD_MAC_SIGN_IDENTITY }}
+          TCAD_NOTARY_PROFILE: ${{ secrets.TCAD_NOTARY_PROFILE }}
+      - uses: actions/upload-artifact@v4
+        if: runner.os != 'Linux'
+        with:
+          name: thermalcad-${{ matrix.target }}
+          path: |
+            dist/*.exe
+            dist/*.zip
+            dist/*.dmg
+            dist/*.sbom.json
+            docs/VALIDATION_REPORT.md

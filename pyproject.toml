@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "thermal-cad-studio"
+version = "0.1.0"
+description = "Thermal CAD Studio Professional - Engineering CAD editor and thermal simulation preprocessor"
+readme = "README.md"
+authors = [{ name = "Roany Romano" }]
+license = { file = "LICENSE" }
+requires-python = ">=3.10,<3.14"
+# cadquery-ocp is pinned: the OCP Python API changed between 7.x and 8.x
+# (e.g. TopoDS.Face vs TopoDS.Face_s). 8.0.1.1 ships native wheels for
+# win_amd64, macosx_11_0_x86_64, macosx_11_0_arm64 and manylinux x86_64/aarch64.
+dependencies = [
+    "cadquery-ocp==8.0.1.1",
+    "PySide6-Essentials>=6.8,<7",
+    "PyYAML>=6.0",
+    "openpyxl>=3.1",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pyinstaller>=6.10"]
+
+[project.scripts]
+thermalcad = "tcad.app:main"
+
+[tool.setuptools]
+py-modules = ["tcad_bootstrap"]
+package-dir = { "tcad" = "src" }
+packages = [
+    "tcad", "tcad.core", "tcad.geometry", "tcad.assembly", "tcad.defeaturing", "tcad.healing",
+    "tcad.viewer", "tcad.electronics", "tcad.thermal", "tcad.cfd", "tcad.adapters",
+    "tcad.adapters.cadence", "tcad.adapters.floefd", "tcad.adapters.starccm", "tcad.materials",
+    "tcad.reporting", "tcad.ui", "tcad.utils", "tcad.resources",
+]
+
+[tool.setuptools.package-data]
+"tcad.resources" = ["*.yaml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

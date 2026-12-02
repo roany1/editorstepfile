@@ -1,0 +1,13 @@
+# Documented default settings (informative; the GUI persists changes with QSettings)
+ui:
+  language: it          # it | en
+  theme: light          # light | dark
+autosave:
+  interval_minutes: 5   # 0 = disabled
+import:
+  max_file_bytes: 4294967296   # also TCAD_MAX_IMPORT_BYTES
+jobs:
+  max_workers: auto     # process pool size: min(4, cpu_count - 1)
+privacy:
+  network_access: none  # the application never opens network connections
+  telemetry: none

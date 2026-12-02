@@ -1,0 +1,112 @@
+# Smart Thermal Simplification profiles.
+# Each profile lists operations applied, in order, to every non-protected part.
+# Thresholds are scaled by level: conservative x0.5, balanced x1, aggressive x2
+# (length thresholds in mm, areas in mm^2).
+#
+# Operations:
+#   remove_fasteners: {mode: remove|remove_fill|simplify|thermal_equiv, min_confidence}
+#   fill_holes:       {dmax, max_depth, through: true|false|null}
+#   remove_fillets:   {max_radius}
+#   remove_chamfers:  {max_width}
+#   remove_small_faces: {max_area}
+#   merge_coplanar:   {}
+#
+# Critical items (never modified automatically, only reported):
+#   parts with heat load, roles heatsink / fan / tim / pcb, protected parts,
+#   and - for CFD profiles - through holes are kept when 'keep_openings' is true.
+
+levels:
+  conservative: 0.5
+  balanced: 1.0
+  aggressive: 2.0
+
+profiles:
+  mechanical:
+    label: Mechanical Simplification
+    keep_openings: false
+    operations:
+      - remove_fasteners: {mode: remove_fill, min_confidence: 0.6}
+      - fill_holes: {dmax: 6.0}
+      - remove_fillets: {max_radius: 2.0}
+      - remove_chamfers: {max_width: 1.5}
+  electronics_cooling:
+    label: Electronics Cooling
+    keep_openings: true
+    operations:
+      - remove_fasteners: {mode: remove_fill, min_confidence: 0.6}
+      - fill_holes: {dmax: 5.0, through: false}
+      - remove_fillets: {max_radius: 1.5}
+      - remove_chamfers: {max_width: 1.0}
+  internal_cfd:
+    label: Internal CFD
+    keep_openings: true
+    operations:
+      - remove_fasteners: {mode: remove_fill, min_confidence: 0.6}
+      - fill_holes: {dmax: 4.0, through: false}
+      - remove_fillets: {max_radius: 1.0}
+      - remove_chamfers: {max_width: 1.0}
+  external_cfd:
+    label: External CFD
+    keep_openings: false
+    operations:
+      - remove_fasteners: {mode: remove_fill, min_confidence: 0.6}
+      - fill_holes: {dmax: 8.0}
+      - remove_fillets: {max_radius: 3.0}
+      - remove_chamfers: {max_width: 2.0}
+  conduction:
+    label: Conduction Analysis
+    keep_openings: false
+    operations:
+      - remove_fasteners: {mode: thermal_equiv, min_confidence: 0.6}
+      - fill_holes: {dmax: 6.0}
+      - remove_fillets: {max_radius: 2.0}
+      - remove_chamfers: {max_width: 1.5}
+  natural_convection:
+    label: Natural Convection
+    keep_openings: true
+    operations:
+      - remove_fasteners: {mode: remove_fill, min_confidence: 0.6}
+      - fill_holes: {dmax: 4.0, through: false}
+      - remove_fillets: {max_radius: 1.0}
+  forced_convection:
+    label: Forced Convection
+    keep_openings: true
+    operations:
+      - remove_fasteners: {mode: remove_fill, min_confidence: 0.6}
+      - fill_holes: {dmax: 4.0, through: false}
+      - remove_fillets: {max_radius: 1.0}
+      - remove_chamfers: {max_width: 1.0}
+  radiation:
+    label: Radiation Analysis
+    keep_openings: true
+    operations:
+      - remove_fasteners: {mode: remove, min_confidence: 0.7}
+      - remove_chamfers: {max_width: 0.5}
+  cadence_ec:
+    label: Cadence EC Equipment
+    keep_openings: true
+    operations:
+      - remove_fasteners: {mode: remove_fill, min_confidence: 0.6}
+      - fill_holes: {dmax: 5.0, through: false}
+      - remove_fillets: {max_radius: 2.0}
+      - remove_chamfers: {max_width: 1.5}
+  floefd:
+    label: Siemens FLOEFD
+    keep_openings: true
+    operations:
+      - remove_fasteners: {mode: remove_fill, min_confidence: 0.6}
+      - fill_holes: {dmax: 4.0, through: false}
+      - remove_fillets: {max_radius: 1.0}
+      - remove_chamfers: {max_width: 1.0}
+  starccm:
+    label: STAR-CCM+
+    keep_openings: true
+    operations:
+      - remove_fasteners: {mode: remove_fill, min_confidence: 0.6}
+      - fill_holes: {dmax: 4.0, through: false}
+      - remove_fillets: {max_radius: 1.0}
+      - remove_chamfers: {max_width: 1.0}
+  custom:
+    label: Custom
+    keep_openings: true
+    operations: []

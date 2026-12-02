@@ -1,0 +1,5 @@
+# Runtime (see pyproject.toml for the rationale of each pin)
+cadquery-ocp==8.0.1.1
+PySide6-Essentials>=6.8,<7
+PyYAML>=6.0
+openpyxl>=3.1
