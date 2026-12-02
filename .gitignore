@@ -9,3 +9,4 @@ dist/*
 .pytest_cache/
 *.tcad.bak
 *.tmp
+thermal-cad-studio-*-src.zip
