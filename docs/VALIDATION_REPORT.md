@@ -63,3 +63,17 @@ PASSED (15/15 steps)
 * PyInstaller onedir build on Linux x86-64: `--version` OK, `--self-test`
   PASSED (including a background process-pool job). Windows/macOS packages
   were not produced here.
+
+## CI build — GitHub Actions run 47128323255 (v0.2.0, commit 3fc314e)
+
+| Runner | Tests | Frozen self-test | Architecture check | Output |
+|--------|-------|------------------|--------------------|--------|
+| windows-latest | 89 passed, 2 skipped | PASSED | PE machine x64 | `ThermalCADStudio-0.2.0-win-x64-setup.exe`, portable `.zip` |
+| macos-15-intel | 89 passed, 2 skipped | PASSED | every Mach-O contains x86_64 | `ThermalCADStudio-0.2.0-macos-x86_64.dmg` |
+| macos-latest (Apple Silicon) | 89 passed, 2 skipped | PASSED | every Mach-O contains arm64 | `ThermalCADStudio-0.2.0-macos-arm64.dmg` |
+| ubuntu-24.04 | 89 passed, 2 skipped + GUI smoke | — | — | tests only |
+
+Packages are **not signed / not notarised** (no certificates configured). The
+installers themselves and the GUI on Windows/macOS were not exercised by CI.
+The earlier Windows run found a real bug (project save: `os.fsync` on a
+read-only handle), fixed in 3fc314e.
