@@ -95,6 +95,7 @@ class MainWindow(QMainWindow):
         self._build_menus()
         self._build_toolbar()
         self.viewer.selectionChanged.connect(self._on_viewer_selection)
+        self.viewer.failed.connect(self._on_viewer_failed)
         self._apply_theme(self.settings.value("theme", "light"))
         self._attach_document(self.doc)
         self._autosave_timer = QTimer(self)
@@ -104,6 +105,11 @@ class MainWindow(QMainWindow):
         self._poll.timeout.connect(self._poll_jobs)
         self._poll.start(150)
         log.info("%s %s ready (offline, no telemetry).", APP_NAME, __version__)
+
+    def _on_viewer_failed(self, message: str) -> None:
+        QMessageBox.warning(self, APP_NAME, "The 3D view could not be started on this system "
+                                            "(OpenGL / graphics driver).\nAll other functions remain "
+                                            f"available.\n\nDetails: {message}")
 
     # ------------------------------------------------------------------ infra
     @property

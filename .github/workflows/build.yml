@@ -65,4 +65,5 @@ jobs:
             dist/*.zip
             dist/*.dmg
             dist/*.sbom.json
+            dist/gui-self-test-*
             docs/VALIDATION_REPORT.md

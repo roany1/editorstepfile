@@ -64,6 +64,53 @@ def self_test() -> int:
     return 0 if ok else 1
 
 
+def gui_self_test(image: str, timeout: float = 60.0) -> int:
+    """Start the real main window, wait for the 3D view, load the demo
+    assembly and save a rendered image. Exit codes: 0 ok, 1 failure in the
+    application, 2 the native window works but OpenGL is not usable (e.g. a
+    CI machine without a GPU driver)."""
+    import time
+
+    from PySide6.QtWidgets import QApplication, QMessageBox
+
+    from tcad.ui.main_window import MainWindow
+
+    for name in ("question", "information", "warning", "critical"):
+        setattr(QMessageBox, name, staticmethod(lambda *a, _n=name, **k: (
+            print(f"[dialog {_n}] {a[2] if len(a) > 2 else ''}"), QMessageBox.Yes)[1]))
+    app = QApplication.instance() or QApplication(sys.argv)
+    win = MainWindow()
+    win.resize(1280, 800)
+    win.show()
+    t0 = time.time()
+    while not (win.viewer._ready or win.viewer.init_error) and time.time() - t0 < timeout:
+        app.processEvents()
+        time.sleep(0.05)
+    report = Path(str(image) + ".txt")
+
+    def done(code: int, text: str) -> int:
+        print(text)
+        report.write_text(f"{text}\nexit={code}\n", encoding="utf-8")  # windowed builds have no console
+        return code
+
+    if win.viewer.init_error:
+        code = 2 if win.viewer.init_stage == "OpenGL view" else 1
+        win.history.dirty = False
+        win.close()
+        return done(code, f"GUI-SELF-TEST viewer error: {win.viewer.init_error}")
+    if not win.viewer._ready:
+        return done(1, "GUI-SELF-TEST FAILED: 3D view not initialised within timeout")
+    win.new_demo()
+    for _ in range(40):
+        app.processEvents()
+        time.sleep(0.05)
+    ok = len(win.doc.instances()) == 29 and win.viewer.save_image(str(Path(image).resolve()))
+    ok = ok and Path(image).is_file() and Path(image).stat().st_size > 10_000
+    win.history.dirty = False
+    win.close()
+    return done(0 if ok else 1, f"GUI-SELF-TEST {'PASSED' if ok else 'FAILED'} {image}")
+
+
 def main() -> int:
     multiprocessing.freeze_support()
     from tcad import APP_NAME, __version__
@@ -74,6 +121,8 @@ def main() -> int:
     ap.add_argument("--lang", choices=["it", "en"])
     ap.add_argument("--version", action="store_true")
     ap.add_argument("--self-test", action="store_true")
+    ap.add_argument("--gui-self-test", metavar="IMAGE", help="open the GUI, load the demo, save a 3D image, exit "
+                                                             "(0 = ok, 1 = error, 2 = no usable OpenGL)")
     args = ap.parse_args()
     if args.version:
         print(f"{APP_NAME} {__version__}")
@@ -84,6 +133,8 @@ def main() -> int:
     if args.self_test:
         return self_test()
 
+    if args.gui_self_test:
+        return gui_self_test(args.gui_self_test)
     _setup_logging()
     from PySide6.QtCore import QTimer
     from PySide6.QtWidgets import QApplication, QMessageBox

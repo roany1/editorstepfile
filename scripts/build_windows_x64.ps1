@@ -19,6 +19,13 @@ $exe = "dist\ThermalCADStudio\ThermalCADStudio.exe"
 & $exe --self-test
 if ($LASTEXITCODE -ne 0) { throw "Frozen self-test failed" }
 
+# real GUI start: main window + 3D view + demo assembly (exit 0 ok, 1 error, 2 no usable OpenGL)
+$img = Join-Path (Resolve-Path dist) "gui-self-test-win-x64.png"
+$p = Start-Process -FilePath $exe -ArgumentList "--gui-self-test", "`"$img`"" -Wait -PassThru
+if (Test-Path "$img.txt") { Get-Content "$img.txt" }
+if ($p.ExitCode -eq 1) { throw "GUI self-test failed" }
+if ($p.ExitCode -eq 2) { Write-Warning "GUI started but OpenGL is not usable on this machine (expected on GPU-less CI)" }
+
 # architecture check of the main executable (PE machine field 0x8664 = x64)
 $bytes = [System.IO.File]::ReadAllBytes((Resolve-Path $exe))
 $pe = [BitConverter]::ToInt32($bytes, 0x3C)

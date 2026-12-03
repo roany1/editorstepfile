@@ -21,6 +21,14 @@ export TCAD_TARGET_ARCH="$ARCH"
 $PY -m PyInstaller installer/thermalcad.spec --noconfirm --distpath "dist/macos-$ARCH" --workpath "build/pyi-$ARCH"
 APP="dist/macos-$ARCH/ThermalCADStudio.app"
 "$APP/Contents/MacOS/ThermalCADStudio" --self-test
+# real GUI start: main window + 3D view + demo assembly (exit 0 ok, 1 error, 2 no usable OpenGL)
+set +e
+"$APP/Contents/MacOS/ThermalCADStudio" --gui-self-test "dist/gui-self-test-macos-$ARCH.png"
+GUI_RC=$?
+set -e
+[[ -f "dist/gui-self-test-macos-$ARCH.png.txt" ]] && cat "dist/gui-self-test-macos-$ARCH.png.txt"
+if [[ $GUI_RC -eq 1 ]]; then echo "GUI self-test failed" >&2; exit 1; fi
+if [[ $GUI_RC -eq 2 ]]; then echo "WARNING: GUI started but OpenGL is not usable on this machine"; fi
 
 # architecture check of every Mach-O in the bundle
 BAD=0

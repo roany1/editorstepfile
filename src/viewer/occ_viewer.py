@@ -56,6 +56,17 @@ def _color(rgb) -> Quantity_Color:
     return Quantity_Color(float(rgb[0]), float(rgb[1]), float(rgb[2]), Quantity_TOC_RGB)
 
 
+def _native_handle(wid: int):
+    """Wrap a native window handle (HWND / NSView*) in a PyCapsule, the type
+    the OCP bindings expect for ``WNT_Window`` and ``Cocoa_Window``."""
+    import ctypes
+
+    new_capsule = ctypes.pythonapi.PyCapsule_New
+    new_capsule.restype = ctypes.py_object
+    new_capsule.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_void_p]
+    return new_capsule(ctypes.c_void_p(int(wid)), None, None)
+
+
 def _make_window(display, wid: int):
     if sys.platform.startswith("linux"):
         from OCP.Xw import Xw_Window
@@ -64,17 +75,18 @@ def _make_window(display, wid: int):
     if sys.platform == "win32":
         from OCP.WNT import WNT_Window
 
-        return WNT_Window(wid)
+        return WNT_Window(_native_handle(wid))
     if sys.platform == "darwin":
         from OCP.Cocoa import Cocoa_Window
 
-        return Cocoa_Window(wid)
+        return Cocoa_Window(_native_handle(wid))
     raise RuntimeError(f"Unsupported platform {sys.platform}")
 
 
 class OccViewer(QWidget):
     selectionChanged = Signal(list)  # [(node_id, sub_shape_or_None), ...]
     initialized = Signal()
+    failed = Signal(str)
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
@@ -95,6 +107,8 @@ class OccViewer(QWidget):
         self.view = self.viewer.CreateView()
         self._window = None
         self._ready = False
+        self.init_error = ""
+        self.init_stage = ""
         self.document: Document | None = None
         self.ais_by_node: dict[str, AIS_Shape] = {}
         self.node_by_ais: dict[int, str] = {}
@@ -117,9 +131,19 @@ class OccViewer(QWidget):
 
     def showEvent(self, event) -> None:  # noqa: N802
         super().showEvent(event)
-        if self._ready:
+        if self._ready or self.init_error:
             return
+        try:
+            self._init_native_view()
+        except Exception as exc:  # keep the application usable without 3D
+            self.init_error = f"[{self.init_stage}] {type(exc).__name__}: {exc}"
+            log.error("3D viewer could not be initialised: %s", self.init_error)
+            self.failed.emit(self.init_error)
+
+    def _init_native_view(self) -> None:
+        self.init_stage = "native window"
         self._window = _make_window(self._display, int(self.winId()))
+        self.init_stage = "OpenGL view"
         self.view.SetWindow(self._window)
         if not self._window.IsMapped():
             self._window.Map()
@@ -141,6 +165,10 @@ class OccViewer(QWidget):
         self.context.Display(cube, False)
         self.view_cube = cube
 
+    def _redraw(self) -> None:
+        if self._ready:
+            self.view.Redraw()
+
     def set_background(self, theme: str) -> None:
         self._theme = theme
         if not self._window:
@@ -151,7 +179,7 @@ class OccViewer(QWidget):
 
     def paintEvent(self, event) -> None:  # noqa: N802
         if self._ready:
-            self.view.Redraw()
+            self._redraw()
 
     def resizeEvent(self, event) -> None:  # noqa: N802
         super().resizeEvent(event)
@@ -188,7 +216,7 @@ class OccViewer(QWidget):
         self._apply_explode()
         if fit:
             self.fit_all()
-        self.view.Redraw()
+        self._redraw()
 
     def refresh(self) -> None:
         if self.document is not None:
@@ -200,7 +228,7 @@ class OccViewer(QWidget):
             raise ValueError(mode)
         self._display_mode = mode
         self._apply_display_mode()
-        self.view.Redraw()
+        self._redraw()
 
     def _apply_display_mode(self) -> None:
         for ais in self.ais_by_node.values():
@@ -213,20 +241,20 @@ class OccViewer(QWidget):
             ais = self.ais_by_node.get(nid)
             if ais is not None:
                 self.context.SetTransparency(ais, float(value), False)
-        self.view.Redraw()
+        self._redraw()
 
     def set_color(self, node_ids, rgb) -> None:
         for nid in node_ids:
             ais = self.ais_by_node.get(nid)
             if ais is not None:
                 self.context.SetColor(ais, _color(rgb), False)
-        self.view.Redraw()
+        self._redraw()
 
     def set_projection(self, perspective: bool) -> None:
         cam = self.view.Camera()
         cam.SetProjectionType(Graphic3d_Camera.Projection_Perspective if perspective
                               else Graphic3d_Camera.Projection_Orthographic)
-        self.view.Redraw()
+        self._redraw()
 
     # --- views -------------------------------------------------------------------
     def set_view(self, name: str) -> None:
@@ -237,7 +265,7 @@ class OccViewer(QWidget):
         if self._ready:
             self.view.FitAll(0.05, False)
             self.view.ZFitAll()
-            self.view.Redraw()
+            self._redraw()
 
     def zoom(self, factor: float) -> None:
         self.view.SetZoom(factor, True)
@@ -249,7 +277,7 @@ class OccViewer(QWidget):
             ais = self.ais_by_node.get(nid)
             if ais is not None:
                 self.context.Erase(ais, False)
-        self.view.Redraw()
+        self._redraw()
 
     def show_nodes(self, node_ids) -> None:
         for nid in node_ids:
@@ -258,7 +286,7 @@ class OccViewer(QWidget):
             if ais is not None:
                 self.context.Display(ais, False)
         self._apply_selection_mode()
-        self.view.Redraw()
+        self._redraw()
 
     def show_all(self) -> None:
         self.show_nodes(list(self.ais_by_node))
@@ -277,7 +305,7 @@ class OccViewer(QWidget):
         plane.SetOn(True)
         self.view.AddClipPlane(plane)
         self._clip_planes.append(plane)
-        self.view.Redraw()
+        self._redraw()
         return plane
 
     def add_axis_section(self, axis: str, offset: float | None = None) -> None:
@@ -301,13 +329,13 @@ class OccViewer(QWidget):
         for p in self._clip_planes:
             self.view.RemoveClipPlane(p)
         self._clip_planes.clear()
-        self.view.Redraw()
+        self._redraw()
 
     # --- exploded view (presentation only) --------------------------------------------
     def set_explode(self, factor: float) -> None:
         self._explode = max(0.0, factor)
         self._apply_explode()
-        self.view.Redraw()
+        self._redraw()
 
     def _apply_explode(self) -> None:
         if self.document is None or not self.ais_by_node:
@@ -463,5 +491,5 @@ class OccViewer(QWidget):
     def save_image(self, path: str) -> bool:
         if not self._ready:
             return False
-        self.view.Redraw()
+        self._redraw()
         return bool(self.view.Dump(path))
