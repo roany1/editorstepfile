@@ -14,13 +14,13 @@ jobs:
       matrix:
         include:
           - { os: windows-latest, target: win-x64 }
-          - { os: macos-13, target: macos-intel }      # x86_64 runner
-          - { os: macos-14, target: macos-arm64 }      # Apple Silicon runner (native arm64)
+          - { os: macos-15-intel, target: macos-intel }  # x86_64 runner (macos-13 retired)
+          - { os: macos-latest, target: macos-arm64 }    # Apple Silicon runner (native arm64)
           - { os: ubuntu-24.04, target: linux-x64 }    # tests only
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: Report architecture

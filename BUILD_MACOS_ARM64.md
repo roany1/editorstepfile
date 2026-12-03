@@ -1,6 +1,6 @@
 # Build — macOS Apple Silicon (arm64: M1, M2, M3, M4 and later)
 
-Requirements: an Apple Silicon Mac (or CI runner `macos-14`), macOS 12+,
+Requirements: an Apple Silicon Mac (or CI runner `macos-latest`), macOS 12+,
 **native arm64** Python 3.12 (python.org universal installer or Homebrew in
 `/opt/homebrew`). An x86_64 Python would run under Rosetta 2: the setup and
 build scripts detect this and stop.

@@ -1,6 +1,6 @@
 # Build — macOS Intel (x86_64)
 
-Requirements: an Intel Mac (or CI runner `macos-13`) with macOS 12+, native
+Requirements: an Intel Mac (or CI runner `macos-15-intel`) with macOS 12+, native
 x86_64 Python 3.12 (python.org universal installer run natively, or Homebrew on
 Intel), Xcode command-line tools.
 

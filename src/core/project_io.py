@@ -162,7 +162,7 @@ def save_project(path: str | os.PathLike, doc: Document, history: HistoryManager
                         sp = Path(src["path"])
                         if sp.is_file():
                             zf.write(sp, f"sources/{_safe_name(sp.name)}")
-            with open(tmp, "rb") as fh:
+            with open(tmp, "r+b") as fh:  # Windows: fsync needs a writable handle
                 os.fsync(fh.fileno())
             if path.exists():
                 shutil.copy2(path, path.with_suffix(".tcad.bak"))
