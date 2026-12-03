@@ -123,7 +123,7 @@ class OccViewer(QWidget):
         self.view.SetWindow(self._window)
         if not self._window.IsMapped():
             self._window.Map()
-        self.view.SetBgGradientColors(_color((0.85, 0.88, 0.93)), _color((0.55, 0.6, 0.68)), Aspect_GFM_VER, True)
+        self.set_background(getattr(self, "_theme", "light"))
         self.view.TriedronDisplay(Aspect_TOTP_LEFT_LOWER, _color((0.1, 0.1, 0.1)), 0.08)
         self.view.SetProj(V3d_XnegYnegZpos)
         self._init_view_cube()
@@ -140,6 +140,14 @@ class OccViewer(QWidget):
             Graphic3d_TMF_TriedronPers, Aspect_TOTP_RIGHT_UPPER, Graphic3d_Vec2i(90, 90)))
         self.context.Display(cube, False)
         self.view_cube = cube
+
+    def set_background(self, theme: str) -> None:
+        self._theme = theme
+        if not self._window:
+            return
+        top, bottom = (((0.30, 0.32, 0.36), (0.12, 0.13, 0.15)) if theme == "dark"
+                       else ((0.85, 0.88, 0.93), (0.55, 0.6, 0.68)))
+        self.view.SetBgGradientColors(_color(top), _color(bottom), Aspect_GFM_VER, True)
 
     def paintEvent(self, event) -> None:  # noqa: N802
         if self._ready:

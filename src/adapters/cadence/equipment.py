@@ -437,6 +437,9 @@ def to_document(pkg: EquipmentPackage, name: str | None = None) -> tuple[Documen
         node.metadata.update({"equipment_id": ch.get("id"), "equipment_tag": "Chassis", "role": "chassis",
                               "equipment_size": [w, h, d], "equipment_low": list(low),
                               "wall_thickness": t, "wall_model": "thin (outside)" if thin else "thick (inside)"})
+        if sides and (sides[0].findtext("Display_Options/Render_Style") or "") == "Transparent":
+            # same look as in Celsius EC (render style and transparency stored in the file)
+            node.metadata["transparency"] = to_fraction(sides[0].findtext("Display_Options/Transparency"), 0.7)
         vents = []
         for v in ch.iter("Vent_Opening"):
             if not v.get("id"):

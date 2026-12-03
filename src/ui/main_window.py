@@ -402,6 +402,7 @@ class MainWindow(QMainWindow):
     def _apply_theme(self, theme: str) -> None:
         app = QApplication.instance()
         app.setStyle("Fusion")
+        self.viewer.set_background(theme)
         if theme == "dark":
             p = QPalette()
             for role, c in ((QPalette.Window, "#2b2d31"), (QPalette.WindowText, "#e6e6e6"), (QPalette.Base, "#1f2023"),
@@ -469,7 +470,10 @@ class MainWindow(QMainWindow):
                 add(c, it)
 
         add(self.doc.root, None)
-        self.tree.expandToDepth(1)
+        if len(self._items) <= 200:
+            self.tree.expandAll()
+        else:
+            self.tree.expandToDepth(1)
         self.tree.resizeColumnToContents(0)
         self.tree.blockSignals(False)
 
