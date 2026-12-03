@@ -60,7 +60,7 @@ if sys.platform == "darwin":
         info_plist={
             "CFBundleName": "Thermal CAD Studio Professional",
             "CFBundleDisplayName": "Thermal CAD Studio Professional",
-            "CFBundleShortVersionString": "0.1.0",
+            "CFBundleShortVersionString": "0.2.0",
             "NSHighResolutionCapable": True,
             "LSMinimumSystemVersion": "12.0",
             "CFBundleDocumentTypes": [{"CFBundleTypeName": "Thermal CAD Project", "CFBundleTypeExtensions": ["tcad"],

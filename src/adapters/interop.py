@@ -48,8 +48,11 @@ TARGETS = {
 }
 
 NATIVE_STATUS = {
-    "cadence_ec": "Native Equipment import/export: NOT IMPLEMENTED (no verified public specification/SDK "
-                  "available to this project). Use the interoperability package.",
+    "cadence_ec": "Native .equipment: IMPORT available (Chassis, PCB, Components, materials, power; format "
+                  "derived from a user-supplied Celsius EC 2024.36 sample, no vendor specification). EXPORT "
+                  "EXPERIMENTAL: edits an existing .equipment used as template (powers, sizes, materials, "
+                  "added/removed components) and writes a non-versioned model; must be validated by opening it "
+                  "in Celsius EC. Other object types and the Python scripting API are not implemented.",
     "floefd": "Native project (.efdprj/FWP) read/write: NOT IMPLEMENTED (requires the official FLOEFD API on "
               "Windows with a licence). Use the interoperability package; geometry via STEP.",
     "starccm": "Native .sim write: NOT IMPLEMENTED (no official interface verified). Java macros: NOT "

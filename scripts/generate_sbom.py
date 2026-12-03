@@ -31,7 +31,7 @@ def main() -> None:
     bom = {"bomFormat": "CycloneDX", "specVersion": "1.5", "serialNumber": f"urn:uuid:{uuid.uuid4()}", "version": 1,
            "metadata": {"timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
                         "component": {"type": "application", "name": "Thermal CAD Studio Professional",
-                                      "version": "0.1.0", "author": "Roany Romano"}},
+                                      "version": "0.2.0", "author": "Roany Romano"}},
            "components": comps}
     with open(a.out, "w", encoding="utf-8") as fh:
         json.dump(bom, fh, indent=1)

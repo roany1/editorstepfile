@@ -13,6 +13,8 @@ BREP      yes     yes     OCCT native, single shape (split into bodies).
 STL       yes     yes     mesh only: imported as faceted B-Rep, flagged
                           ``mesh_based``; not suitable for exact editing.
 glTF/GLB  no      yes     visualisation only (tessellated).
+EQUIPMENT yes     (*)     Cadence Celsius EC model; (*) export through
+                          ``tcad.adapters.cadence.equipment`` (template based).
 ========  ======  ======  ===============================================
 
 OBJ/PLY, Parasolid XT and native proprietary formats are **not** available
@@ -61,7 +63,7 @@ MAX_IMPORT_BYTES = int(os.environ.get("TCAD_MAX_IMPORT_BYTES", str(4 * 1024**3))
 
 IMPORT_FORMATS = {
     ".step": "STEP", ".stp": "STEP", ".iges": "IGES", ".igs": "IGES",
-    ".brep": "BREP", ".brp": "BREP", ".stl": "STL",
+    ".brep": "BREP", ".brp": "BREP", ".stl": "STL", ".equipment": "EQUIPMENT",
 }
 EXPORT_FORMATS = {
     ".step": "STEP", ".stp": "STEP", ".iges": "IGES", ".igs": "IGES",
@@ -196,6 +198,8 @@ def import_file(path: str | os.PathLike, doc: Document | None = None) -> Documen
         raise CadIOError(f"Unknown file extension {ext!r}")
     _check_input(path)
     occ.silence_occt_messages()
+    if IMPORT_FORMATS[ext] == "EQUIPMENT":
+        return _import_equipment(path, doc)
     doc = doc or Document(path.stem)
     if not doc.root.children:
         doc.root.name = path.stem
@@ -245,6 +249,25 @@ def import_file(path: str | os.PathLike, doc: Document | None = None) -> Documen
     doc.source_files.append({"path": str(path), "format": fmt, "size": path.stat().st_size})
     doc.notify("import")
     return doc
+
+
+def _import_equipment(path: Path, doc: Document | None) -> Document:
+    """Cadence Celsius EC .equipment (see tcad.adapters.cadence.equipment)."""
+    from tcad.adapters.cadence.equipment import EquipmentError, read_document
+
+    if doc is not None and doc.root.children:
+        raise CadIOError("A .equipment model is opened as a new document (the current one is not empty)")
+    try:
+        _pkg, new_doc, rep = read_document(path)
+    except EquipmentError as exc:
+        raise CadIOError(str(exc)) from exc
+    for w in rep.warnings:
+        log.warning("%s: %s", path.name, w)
+    new_doc.metadata["equipment_source"] = str(path)
+    new_doc.metadata["equipment_import_warnings"] = rep.warnings
+    new_doc.source_files.append({"path": str(path), "format": "EQUIPMENT", "size": path.stat().st_size})
+    new_doc.notify("import")
+    return new_doc
 
 
 def _add_bodies(doc: Document, shape: TopoDS_Shape, stem: str, meta: dict, split: bool = True) -> None:

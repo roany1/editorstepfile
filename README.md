@@ -34,7 +34,8 @@ Legend: ✅ implemented and covered by automated tests · 🟡 implemented, part
 | `.tcad` open project format (zip: BREP + JSON), atomic save, backup, migration, safe loading | ✅ |
 | Undo/redo, transactions with rollback, checkpoints, restore original, persistent history | ✅ |
 | Reports HTML / PDF / XLSX / CSV / JSON, original vs modified comparison | ✅ |
-| Cadence Celsius EC / FLOEFD / STAR-CCM+ | 🟡 neutral interoperability package (STEP + CSV/JSON + mapping + instructions) · ⛔ native formats, Java macros, API automation |
+| Cadence Celsius EC `.equipment` | ✅ import (chassis, PCB, components, materials, power) · 🟡 export experimental (template based, to be validated in Celsius EC) |
+| FLOEFD / STAR-CCM+ | 🟡 neutral interoperability package (STEP + CSV/JSON + mapping + instructions) · ⛔ native formats, Java macros, API automation |
 | Electronics compact models (DELPHI CTM, two-resistor, nodal network) | ⛔ (block replacement with OBB only) |
 | Background processing (process pool, cancellable), autosave, crash recovery | ✅ |
 | Windows x64 / macOS Intel / macOS arm64 installers | 🟡 scripts + CI provided; **not built or run in the development environment (Linux)** — see BUILD_*.md |

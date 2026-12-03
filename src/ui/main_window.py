@@ -53,7 +53,8 @@ from tcad.viewer.occ_viewer import OccViewer
 
 log = logging.getLogger("tcad")
 
-CAD_FILTER = "CAD files (*.step *.stp *.iges *.igs *.brep *.brp *.stl);;All files (*)"
+CAD_FILTER = ("CAD files (*.step *.stp *.iges *.igs *.brep *.brp *.stl *.equipment);;"
+              "Cadence Celsius EC (*.equipment);;All files (*)")
 EXPORT_FILTER = ("STEP AP242 (*.step);;STEP AP214 (*.stp);;IGES (*.iges);;BREP (*.brep);;STL (*.stl);;"
                  "glTF binary (*.glb)")
 
@@ -339,6 +340,9 @@ class MainWindow(QMainWindow):
         for menu_name, target in (("Cadence Equipment", "cadence_ec"), ("Siemens FLOEFD", "floefd"),
                                   ("STAR-CCM+", "starccm")):
             m = mb.addMenu(tr(menu_name))
+            if target == "cadence_ec":
+                self._act(m, "Import .equipment...", self.import_equipment)
+                self._act(m, "Export .equipment (experimental, template based)...", self.export_equipment)
             self._act(m, "Export interoperability package...", partial(self.export_interop, target))
             self._act(m, "Simplify with target profile...", partial(self.smart_simplification, target))
             self._act(m, "Native support status", partial(self.native_status, target))
@@ -676,6 +680,8 @@ class MainWindow(QMainWindow):
             h.mark_original()
             self.project_path = None
             self._attach_document(doc, h)
+            if doc.metadata.get("equipment_materials"):
+                self._register_equipment_materials(doc, Path(path).name)
             bad = [d.name for d in doc.definitions.values() if not occ.is_valid(d.shape)]
             log.info("Imported %s: %d components, %d definitions", Path(path).name, len(doc.instances()),
                      len(doc.definitions))
@@ -1753,6 +1759,62 @@ class MainWindow(QMainWindow):
         out = export_package(self.doc, Path(folder) / f"{self.doc.name}_{target}_package", target, self.materials)
         log.info("Interoperability package written: %s", out)
         QMessageBox.information(self, APP_NAME, f"Package written to:\n{out}\n\nSee README.txt inside.")
+
+    # ------------------------------------------------------------------ Cadence .equipment
+    def _register_equipment_materials(self, doc, source_name: str) -> None:
+        from tcad.adapters.cadence.equipment import ImportReport, material_records
+
+        rep = ImportReport(materials=doc.metadata["equipment_materials"])
+        n = 0
+        for m in material_records(rep, source_name):
+            try:
+                self.materials.upsert(m)
+                n += 1
+            except ValueError as exc:
+                log.warning("Material %s not added to the library: %s", m.name, exc)
+        log.info("%d material(s) from %s added to the library (prefix eq_)", n, source_name)
+
+    def import_equipment(self) -> None:
+        path, _ = QFileDialog.getOpenFileName(self, "Import Cadence Celsius EC model",
+                                              self.settings.value("last_dir", ""), "Celsius EC (*.equipment)")
+        if path:
+            self.settings.setValue("last_dir", str(Path(path).parent))
+            self.import_path(path)
+
+    def export_equipment(self) -> None:
+        from tcad.adapters.cadence import equipment as E
+
+        template = self.doc.metadata.get("equipment_source")
+        if not template or not Path(template).is_file():
+            QMessageBox.information(self, APP_NAME, "Export to .equipment edits an existing Celsius EC model used "
+                                                    "as template (the format has no public specification).\n"
+                                                    "Choose the .equipment to use as template.")
+            template, _ = QFileDialog.getOpenFileName(self, "Template .equipment", "", "Celsius EC (*.equipment)")
+            if not template:
+                return
+        pkg = E.read_package(template)
+        # material values edited in the library are written back
+        for m in self.doc.metadata.get("equipment_materials", []):
+            dbm = self.materials.get(f"eq_{m['equipment_id']}")
+            if dbm is not None:
+                m.update(density=dbm.density, specific_heat=dbm.specific_heat)
+                if m["conductivity_type"] == "Isotropic":
+                    m["conductivity"] = dbm.conductivity
+        new_pkg, rep = E.from_document(self.doc, pkg)
+        path, _ = QFileDialog.getSaveFileName(self, "Export .equipment", f"{self.doc.name}_tcad.equipment",
+                                              "Celsius EC (*.equipment)")
+        if not path:
+            return
+        if not path.lower().endswith(".equipment"):
+            path += ".equipment"
+        E.write_package(new_pkg, path)
+        rows = [[n, "updated"] for n in rep.updated] + [[n, "added"] for n in rep.added] + \
+               [[n, "removed"] for n in rep.removed] + [[n, "NOT exported"] for n in rep.not_exported]
+        show_table(self, "Export .equipment", ["Item", "Result"], rows,
+                   f"Written: {path}\nEXPERIMENTAL: open it in Celsius EC and check the model before use. "
+                   "The file is non-versioned (Celsius creates a new baseline on load).\n" + "\n".join(rep.warnings))
+        log.info("Exported %s (%d updated, %d added, %d removed, %d not exported)", path, len(rep.updated),
+                 len(rep.added), len(rep.removed), len(rep.not_exported))
 
     def native_status(self, target: str) -> None:
         from tcad.adapters.interop import NATIVE_STATUS, TARGETS

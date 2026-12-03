@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.0 — Cadence Celsius EC `.equipment`
+
+### Added
+- Reader for Celsius EC `.equipment` models (ZIP + Qt QDataStream + qCompress
+  XML): chassis, PCBs, components, materials, operating power, vents (metadata).
+  Available from File ▸ Import CAD and Cadence Equipment ▸ Import .equipment.
+- Experimental template-based writer (powers, sizes, materials, removed and new
+  components on an existing PCB), non-versioned output; unchanged rewrite is
+  identical to the original model XML.
+- docs/CELSIUS_EQUIPMENT_FORMAT.md, tests/test_equipment.py (synthetic model +
+  optional real sample via TCAD_EQUIPMENT_SAMPLE).
+
 ## 0.1.0 — first engineering release (development build)
 
 ### Added

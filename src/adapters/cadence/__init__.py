@@ -1,14 +1,10 @@
 """Cadence Celsius EC Solver adapter.
 
-Status (v0.1.0): native file formats and API automation are NOT implemented,
-because no official specification, SDK, licence or authorised sample files
-were available to develop and verify them. See
-tcad.adapters.interop.NATIVE_STATUS and FORMAT_COMPATIBILITY.md.
-
-What is available: the neutral interoperability package
-(:func:`tcad.adapters.interop.export_package` with target="cadence") and the
-"cadence_ec" Smart Thermal Simplification profile. A native implementation must be
-added here only against the vendor's official, documented interfaces.
+* :mod:`tcad.adapters.cadence.equipment` — read ``.equipment`` models and
+  write them back (template based, experimental). The format was derived from a
+  user-supplied Celsius EC 2024.36 sample; see that module for what is verified.
+* Neutral interoperability package (STEP + tables) through
+  :func:`tcad.adapters.interop.export_package` with ``target="cadence_ec"``.
 """
 
 from tcad.adapters.interop import NATIVE_STATUS, export_package

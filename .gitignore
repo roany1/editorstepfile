@@ -10,3 +10,4 @@ dist/*
 *.tcad.bak
 *.tmp
 thermal-cad-studio-*-src.zip
+tests/data/*.equipment

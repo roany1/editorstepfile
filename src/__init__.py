@@ -10,4 +10,4 @@ The repository directory ``src/`` is imported as the Python package ``tcad``
 APP_NAME = "Thermal CAD Studio Professional"
 APP_SHORT_NAME = "ThermalCADStudio"
 APP_AUTHOR = "Roany Romano"
-__version__ = "0.1.0"
+__version__ = "0.2.0"

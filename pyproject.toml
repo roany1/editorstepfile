@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "thermal-cad-studio"
-version = "0.1.0"
+version = "0.2.0"
 description = "Thermal CAD Studio Professional - Engineering CAD editor and thermal simulation preprocessor"
 readme = "README.md"
 authors = [{ name = "Roany Romano" }]

@@ -17,7 +17,8 @@ development platform (Linux x86-64, OCCT via cadquery-ocp 8.0.1.1); see
 | glTF / GLB | — | ✅ | ✅ (visual) | ✅ GLB | visualisation only |
 | OBJ, PLY | ⛔ | ⛔ | | | readers/writers absent from the bundled OCP build |
 | Parasolid XT/XB | ⛔ | ⛔ | | | requires a licensed Parasolid SDK |
-| Native CAD (Creo, SolidWorks, CATIA, NX...) | ⛔ | ⛔ | | | requires official vendor adapters |
+| Native CAD (Creo, SolidWorks, CATIA, NX...) | ⛔ | ⛔ | | | geometry needs licensed kernels (SolidWorks stores Parasolid inside); use STEP AP242 / Parasolid export from the CAD |
+| Cadence Celsius EC `.equipment` | ✅ | 🟡 experimental | chassis/PCB/components as boxes | ✅ synthetic + real sample | format derived from a user sample, no vendor spec |
 | ECAD IDF / ODB++ / IPC-2581 / IDX | ⛔ | ⛔ | | | planned; only legally usable specifications will be implemented |
 
 ## Tables
@@ -33,7 +34,7 @@ development platform (Linux x86-64, OCCT via cadquery-ocp 8.0.1.1); see
 
 | Target | Versions | Native project/model | What is provided | Platform |
 |--------|----------|----------------------|------------------|----------|
-| Cadence Celsius EC Solver | any with STEP import | ⛔ Equipment files not written (no verified public specification/SDK/sample available) | neutral package: STEP + components/materials/power/contacts CSV + fans/BCs JSON + proposed Equipment object mapping + instructions | Windows/macOS/Linux |
+| Cadence Celsius EC Solver | `.equipment` observed on 2024.36 | ✅ **import** of `.equipment` (chassis, PCB, components, materials, power) · 🟡 **export** experimental, template based, non-versioned — to be validated in Celsius EC (see docs/CELSIUS_EQUIPMENT_FORMAT.md) | plus the neutral package (STEP + CSV/JSON + mapping + instructions) | Windows/macOS/Linux |
 | Siemens Simcenter FLOEFD (standalone 24.06+, for Creo, 25.x, 26.x) | any with STEP import | ⛔ project (.efdprj/FWP) not written/read; API automation not implemented (would require the official API on Windows with a licence) | same neutral package; lids are separate bodies `Lid_*` | Windows/macOS/Linux |
 | Siemens Simcenter STAR-CCM+ | any with STEP import | ⛔ `.sim` not written; Java macros not generated (not verified against a specific version) | same neutral package (STEP parts named as components) | Windows/macOS/Linux |
 
